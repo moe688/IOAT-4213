@@ -19,10 +19,17 @@ export const addTask = (title: string): Task => {
 	nextId++;
 	return task;
 };
-export const updateTask = (task: Task, newTitle: string, newDone: boolean): Task => {
-	task.title = newTitle;
-	task.done = newDone;
-	return task;
+export const updateTask = (
+	id: number,
+	newTask: Omit<Task, "id">,
+): Task | undefined => {
+	const currentTask = tasks.get(id);
+	if (!currentTask) {
+		return undefined;
+	}
+	const updatedTask: Task = { ...currentTask, ...newTask };
+	tasks.set(id, updatedTask);
+	return updatedTask;
 };
 export const deleteTask = (id: number): boolean => {
 	return tasks.delete(id);

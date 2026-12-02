@@ -1,6 +1,12 @@
 import { IncomingMessage, ServerResponse } from "node:http";
 import { sendJson, sendNoContent } from "../views/response.view.ts";
-import { getTasks, getTask, addTask, updateTask, deleteTask } from "../models/task.model.ts";
+import {
+	getTasks,
+	getTask,
+	addTask,
+	updateTask,
+	deleteTask,
+} from "../models/task.model.ts";
 import { HttpError } from "../errors/http-errors.ts";
 import { readJsonBody } from "../utils/request.ts";
 import { parseTaskInput } from "../validators/task.validator.ts";
@@ -38,11 +44,10 @@ export async function handleSingleTask(
 	} else if (req.method === "PUT") {
 		const body = await readJsonBody(req);
 		const input = parseTaskInput(body);
-		const currentTask = getTask(id);
-			if (!currentTask) {
+		const updatedTask = updateTask(id, input);
+		if (!updatedTask) {
 			throw new HttpError(404, "Task was deleted while updating");
-			}
-		updateTask(currentTask, input.title, input.done);
+		}
 		sendNoContent(res);
 	} else if (req.method === "DELETE") {
 		deleteTask(id);
