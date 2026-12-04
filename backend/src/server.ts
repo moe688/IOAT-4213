@@ -26,6 +26,4 @@ const server = createServer(
 	},
 );
 
-server.listen(PORT, () => {
-	
-});
+server.listen(PORT);
