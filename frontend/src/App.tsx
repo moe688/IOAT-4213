@@ -15,44 +15,78 @@ type Task = {
 	done: boolean;
 };
 
+const url = "http://localhost:3000/tasks";
+
+const fetchHelper = async (
+	path: string,
+	method: string = "GET",
+	data?: unknown,
+) => {
+	let response: Response;
+	try {
+		response = await fetch(`${url}${path}`, {
+			method: method,
+			headers: { "Content-Type": "application/json" },
+			body: data ? JSON.stringify(data) : null,
+		});
+	} catch {
+		throw new Error("can't reach the server");
+	}
+	if (response.status === 204) {
+		return null;
+	}
+	const body = await response.json().catch(() => null);
+	if (!response.ok) {
+		throw new Error(body?.error ?? `Request failed (${response.status})`);
+	}
+	return body;
+};
 function App() {
 	const [tasks, setTasks] = useState<Task[]>([]);
-	const [newTitle, setNewTitle] = useState<any>("");
-	const url = "http://localhost:3000/tasks";
+	const [newTitle, setNewTitle] = useState("");
+	const [error, setError] = useState<String | null>(null);
+	const showError = (error: unknown) => {
+		setError(error instanceof Error ? error.message : "ssomething went wrong");
+	};
 	const loadTasks = async () => {
-		const response = await fetch(url);
-		const loadedTasks = await response.json();
-		setTasks(loadedTasks);
+		try {
+			const loadedTasks = await fetchHelper("");
+			setTasks(loadedTasks);
+			setError(null);
+		} catch (error) {
+			showError(error);
+		}
 	};
 
 	useEffect(() => {
 		loadTasks();
 	}, []);
 
-	const postTask = async (newTitle: any) => {
-		const response = await fetch(url, {
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ title: newTitle }),
-		});
-		const addedTask = await response.json();
-		setTasks((tasks) => [...tasks, addedTask]);
+	const postTask = async (newTitle: string) => {
+		try {
+			const addedTask = await fetchHelper("", "POST", { title: newTitle });
+			setTasks((prev) => [...prev, addedTask]);
+			setNewTitle("");
+			setError(null);
+		} catch (error) {
+			showError(error);
+		}
 	};
-
 	const updateTask = async (id: number, title: string, done: boolean) => {
-		await fetch(`${url}/${id}`, {
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ title: title, done: done }),
-		});
-		loadTasks();
+		try {
+			await fetchHelper(`/${id}`, "PUT", { title, done });
+			await loadTasks();
+		} catch (error) {
+			showError(error);
+		}
 	};
-
 	const deleteTask = async (id: number) => {
-		await fetch(`${url}/${id}`, {
-			method: "DELETE",
-		});
-		loadTasks();
+		try {
+			await fetchHelper(`/${id}`, "DELETE");
+			await loadTasks();
+		} catch (error) {
+			showError(error);
+		}
 	};
 
 	let background;
@@ -93,6 +127,7 @@ function App() {
 					)}
 				</ol>
 				<div className="flex w-full items-center gap-2">
+					{error && <p className="text-red-600">{error}</p>}
 					<Textarea
 						className="border-black"
 						placeholder="Type your task title"
