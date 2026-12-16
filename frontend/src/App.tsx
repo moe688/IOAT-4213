@@ -9,14 +9,19 @@ import shit from "./assets/6-8.png";
 import fuck from "./assets/9-11.jpg";
 import ohgody from "./assets/12.gif";
 
+const BACKGROUNDS = [
+	{ maxOpenTasks: 0, image: chill },
+	{ maxOpenTasks: 1, image: ahm },
+	{ maxOpenTasks: 4, image: no },
+	{ maxOpenTasks: 7, image: shit },
+	{ maxOpenTasks: 10, image: fuck },
+];
 type Task = {
 	id: number;
 	title: string;
 	done: boolean;
 };
-
 const url = "http://localhost:3000/tasks";
-
 const fetchHelper = async (
 	path: string,
 	method: string = "GET",
@@ -32,16 +37,13 @@ const fetchHelper = async (
 	} catch {
 		throw new Error("can't reach the server");
 	}
-	if (response.status === 204) {
-		return null;
-	}
 	const body = await response.json().catch(() => null);
 	if (!response.ok) {
 		throw new Error(body?.error ?? `Request failed (${response.status})`);
 	}
 	return body;
 };
-function App() {
+const App = () => {
 	const [tasks, setTasks] = useState<Task[]>([]);
 	const [newTitle, setNewTitle] = useState("");
 	const [error, setError] = useState<String | null>(null);
@@ -57,11 +59,9 @@ function App() {
 			showError(error);
 		}
 	};
-
 	useEffect(() => {
 		loadTasks();
 	}, []);
-
 	const postTask = async (newTitle: string) => {
 		try {
 			const addedTask = await fetchHelper("", "POST", { title: newTitle });
@@ -88,21 +88,10 @@ function App() {
 			showError(error);
 		}
 	};
-
-	let background;
-	if (tasks.length === 0) {
-		background = chill;
-	} else if (tasks.length < 2) {
-		background = ahm;
-	} else if (tasks.length < 5) {
-		background = no;
-	} else if (tasks.length < 8) {
-		background = shit;
-	} else if (tasks.length < 11) {
-		background = fuck;
-	} else {
-		background = ohgody;
-	}
+	const openTasks = tasks.filter((task) => !task.done).length;
+	const background =
+		BACKGROUNDS.find(({ maxOpenTasks }) => openTasks <= maxOpenTasks)?.image ??
+		ohgody;
 	return (
 		<div
 			className="font-sans min-h-screen w-full px-4 py-10 md:px-20 lg:px-40"
@@ -119,9 +108,12 @@ function App() {
 						tasks.map((task) => (
 							<TaskItem
 								key={task.id}
-								task={task}
-								updateTask={updateTask}
-								deleteTask={deleteTask}
+								title={task.title}
+								value={task.done}
+								onDelete={() => deleteTask(task.id)}
+								onUpdate={(newTitle, isDone) =>
+									updateTask(task.id, newTitle, isDone)
+								}
 							></TaskItem>
 						))
 					)}
@@ -137,6 +129,7 @@ function App() {
 						}}
 					/>
 					<Button
+						disabled={newTitle.length === 0}
 						onClick={() => {
 							postTask(newTitle);
 							setNewTitle("");
@@ -148,6 +141,6 @@ function App() {
 			</div>
 		</div>
 	);
-}
+};
 
 export default App;
